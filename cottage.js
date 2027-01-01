@@ -109,10 +109,6 @@ function roomPet(c,t){
     c.globalAlpha=1
   }
 }
-function roomNote(){
-  popup('Записка для Кати',()=>panel.close(),'heart')
-  line(story.secret)
-}
 function personalLetter(){
   popup('Катя',()=>panel.close())
   const text=line(story.letter,'div')
@@ -137,9 +133,13 @@ function enterRoom(){
     snow.append(dot)
   }
   roomSecrets()
-  $('#cakeNote').onclick=roomNote
-  $('#letter').textContent=story.letter?'Письмо':'Записка'
-  $('#letter').onclick=story.letter?personalLetter:roomNote
+  for(const id of ['#cakeNote','#letter']){
+    const trigger=$(id)
+    trigger.hidden=!story.letter
+    trigger.onclick=story.letter?personalLetter:null
+    trigger.ariaLabel='Прочитать письмо'
+  }
+  $('#letter').textContent='Письмо'
   $('#hugFrame').onclick=()=>{
     popup('Встреча на закате',()=>panel.close())
     const image=document.createElement('canvas')
@@ -412,23 +412,53 @@ function blueChannel(){
   title.className='blueTitle'
   // Atomic numbers sit above the chemical symbols.
   title.innerHTML='<b><sup>35</sup>Br</b>eaking <b><sup>56</sup>Ba</b>d'
-  const signal=document.createElement('div')
+  const signal=document.createElement('canvas')
   signal.className='signal'
-  signal.append(blueCrystal())
-  for(let n=-9;n<=9;n++){
-    if(Math.abs(n)<4)continue
-    const bar=document.createElement('i')
-    bar.style.setProperty('--pos',n)
-    bar.style.animationDuration=(.42+seed(n+23)*.58)+'s'
-    signal.append(bar)
+  signal.width=144;signal.height=48
+  signal.style.cssText='display:block;image-rendering:pixelated;height:auto'
+  signal.ariaLabel='Магнит притягивает связку ключей'
+  const c=signal.getContext('2d')
+  function magnet(t){
+    const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
+    c.clearRect(0,0,144,48)
+    rect(2,39,140,2,'#56978b')
+    rect(2,41,140,3,'#153e37')
+    rect(8,12,10,23,'#9b273a')
+    rect(11,9,24,9,'#e44546')
+    rect(11,29,24,9,'#e44546')
+    rect(9,13,6,20,'#e44546')
+    for(const y of [9,29]){
+      rect(33,y,10,9,'#91afb6')
+      rect(33,y,10,5,'#e8ffff')
+      rect(13,y+1,19,2,'#ff9870')
+    }
+    const pull=t*t*t
+    const x=Math.round(115-70*pull), y=Math.round(29-10*pull)
+    if(t>0){
+      for(const r of [7,15,23]){
+        c.strokeStyle='#8effea'
+        c.beginPath();c.arc(43,23,r,-.65,.65);c.stroke()
+      }
+    }
+    c.save();c.translate(x,y)
+    rect(0,0,11,10,'#ffc450')
+    rect(3,3,5,4,'#193d35')
+    rect(10,3,15,4,'#ffda80')
+    rect(21,6,4,4,'#ffbc45')
+    rect(16,6,2,3,'#ffbc45')
+    rect(2,0,8,2,'#fff6b8')
+    c.restore()
+    if(t===1)for(const y of [7,37]){
+      rect(49,y,7,1,'#fff5b4');rect(52,y-3,1,7,'#fff5b4')
+    }
   }
   tv.append(title,signal)
   tuneScreen(tv)
   const chat=[
-    ['Уолтер Уайт','Майк, ты уверен, что Тимофей ничего не принимал?'],
-    ['Майк Эрмантраут','Уверен. Я за ним третьи сутки хожу.'],
-    ['Джесси Пинкман','Йо, мистер Уайт. Да его, бля, от Кати штырит сильнее, чем от нашего голубого кристалла.'],
-    ['Майк Эрмантраут','Парень прав. Я по его лицу уже знаю, кто звонит.']
+    ['Майк Эрмантраут','Уолтер, где ключи от машины?'],
+    ['Уолтер Уайт','Я их только что положил на стол.'],
+    ['Джесси Пинкман','Да, сука! Магниты!'],
+    ['Майк Эрмантраут','Выключай.']
   ]
   let turn=0
   const speaker=document.createElement('strong'),speech=document.createElement('div')
@@ -438,6 +468,17 @@ function blueChannel(){
     turn++;show()
   },'primary')
   function show(){
+    if(turn===2&&!reducedMotion()){
+      const start=performance.now()
+      function pull(now){
+        if(!panel.open||!signal.isConnected||turn!==2)return
+        const t=Math.min(1,Math.max(0,(now-start)/650))
+        magnet(t)
+        if(t<1)requestAnimationFrame(pull)
+        else tone(880,.08)
+      }
+      requestAnimationFrame(pull)
+    }else magnet(turn>=2?1:0)
     const [name,words]=chat[turn]
     speaker.textContent=name
     const accent=['#7bf1ff','#ffd786','#b6fb88','#ffd786'][turn]
