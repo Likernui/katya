@@ -152,7 +152,11 @@ function enterRoom(){
   const care=roomCare(sleeper)
   const c=sleeper.getContext('2d')
 
-  function centre(){scene.scrollLeft=Math.max(0,($('#lounge').offsetWidth-scene.clientWidth)/2);care.position()}
+  function centre(){
+    // Keep the ball and the whole TV in the initial portrait view.
+    scene.scrollLeft=Math.max(0,($('#lounge').offsetWidth-scene.clientWidth)*2/3)
+    care.position()
+  }
   centre();window.addEventListener('resize',centre)
   let frame
   function loop(t){if(!effects.draw(c,t))care.draw(c,t);frame=requestAnimationFrame(loop)}
@@ -323,6 +327,7 @@ function stumpAd(){
   ad.append(lawyer('saul'),'Пенёк виноват. Сол Гудман это докажет!')
 }
 function tvCommercial(){
+  channelMusic('saul')
   const close=()=>panel.close()
   popup('Канал 505',close)
   const tuner=button('',blueChannel,'tuner')
@@ -375,11 +380,107 @@ function inspectCup(){
   keepsake.append(lawyer('kim'),cup)
   line('На донышке мелким почерком выведено «Джимми, ты знаешь, кто на первом месте. Ким Векслер».')
 }
+// 96 × 136 pixel sprite. The live screen sits over the inset in the wooden case.
+function tvConsole(){
+  const canvas=document.createElement('canvas')
+  canvas.width=96;canvas.height=136
+  canvas.setAttribute('aria-hidden','true')
+  const c=canvas.getContext('2d')
+  const ink='#210e1c',dark='#40141b',wood='#833020',rim='#d8622c',light='#ffa84c',gold='#ffd16a'
+  function rect(x,y,w,h,color){
+    c.fillStyle=color
+    c.fillRect(x,y,w,h)
+  }
+  function bevel(x,y,w,h,color){
+    rect(x+2,y,w-4,h,color)
+    rect(x+1,y+1,w-2,h-2,color)
+    rect(x,y+2,w,h-4,color)
+  }
+  function walnut(x,y,w,h){
+    const g=c.createLinearGradient(x,y,x+w,y)
+    g.addColorStop(0,'#5d201c');g.addColorStop(.42,'#903122');g.addColorStop(1,'#b64721')
+    rect(x,y,w,h,g)
+    for(let i=0;i<h*2;i++){
+      const len=2+i%8
+      rect(x+(17*i+3*i*i)%(w-len),y+(i*7+Math.floor(i/4))%h,len,1,i%3?'#3e071826':'#ffb55433')
+    }
+    rect(x,y,w,1,rim);rect(x+w-1,y,1,h,rim)
+    rect(x,y+h-1,w,1,dark)
+  }
+  // Contact shadows, turned feet and lower trim.
+  for(let i=0;i<8;i++)rect(i*2,121+i,96-i*4,15-2*i,'#1b06152b')
+  for(const x of [9,76]){
+    bevel(x,116,11,15,ink)
+    walnut(x+2,119,7,10)
+    rect(x+3,122,5,5,dark);rect(x+5,122,2,4,wood)
+    rect(x+1,120,9,1,rim);rect(x+2,127,7,1,rim)
+  }
+  rect(6,87,84,31,ink)
+  walnut(8,89,80,26)
+  rect(6,115,84,4,dark);rect(6,115,84,1,rim)
+  rect(7,118,82,2,ink)
+  // Recessed drawer with brass pull.
+  rect(11,92,34,21,dark);walnut(12,93,32,19)
+  rect(14,95,28,14,dark);walnut(15,96,26,12)
+  rect(22,102,12,4,dark);rect(22,101,12,3,ink)
+  rect(23,102,10,1,light)
+  for(const x of [20,32]){
+    bevel(x,99,4,5,dark);rect(x+1,99,3,3,'#b45115')
+    rect(x+1,99,2,2,gold);rect(x+2,99,1,1,'#fffada')
+  }
+  // Video shelf.
+  rect(47,92,38,21,ink);rect(48,112,37,1,rim)
+  for(const [x,y,tint] of [[51,106,'#bf4044'],[53,100,'#347289']]){
+    rect(x,y,27,6,'#31202a');rect(x,y,27,1,'#755057')
+    rect(x+2,y+2,4,3,tint);rect(x+7,y+2,15,3,'#ffdea3')
+    rect(x+9,y+3,7,1,'#9b6150');rect(x+24,y+2,1,3,'#916354')
+  }
+  // Tabletop seen slightly from above.
+  for(let i=0;i<9;i++){
+    rect(10-i,77+i,76+i*2,2,ink)
+    rect(12-i,77+i,72+i*2,1,i%3===0?rim:wood)
+  }
+  rect(2,85,92,7,ink);walnut(3,86,90,4)
+  rect(3,85,90,1,light);rect(70,85,21,1,gold)
+  rect(12,79,72,4,dark)
+  for(const x of [16,70]){rect(x,77,10,6,ink);rect(x+2,79,6,2,wood)}
+  // Telescoping aerials.
+  for(const dir of [-1,1]){
+    for(let i=0;i<23;i++){
+      const x=47+dir*i
+      rect(x,24-i,3,3,ink)
+    }
+    for(let i=0;i<23;i++){
+      rect(48+dir*i,25-i,1,1,'#eda766')
+    }
+    bevel(46+dir*22,1,5,5,ink);rect(47+dir*22,2,2,2,gold)
+  }
+  bevel(39,21,18,8,ink);rect(43,22,10,1,rim)
+  // CRT, bezel, tuning dials and speaker grille.
+  bevel(12,25,72,54,ink)
+  bevel(13,26,70,51,wood)
+  walnut(14,27,68,49)
+  rect(16,26,64,1,light);rect(65,26,14,1,gold)
+  rect(82,29,1,44,rim)
+  bevel(15,29,52,45,ink)
+  bevel(16,30,50,43,'#553033')
+  rect(69,29,11,45,ink);rect(70,30,9,43,dark)
+  for(const y of [31,43]){
+    bevel(70,y,9,10,ink);bevel(70,y,9,8,'#be6c36')
+    rect(72,y,5,1,gold);bevel(71,y+1,7,6,'#47242b')
+    for(let i=0;i<4;i++)rect(72+i,y+(y===31?5-i:2+i),2,1,'#ffe197')
+  }
+  rect(73,55,3,2,'#ff641c');rect(74,55,1,1,'#fffbb0')
+  for(let y=60;y<72;y+=2){
+    rect(71,y,7,1,ink);rect(71,y+1,7,1,'#a04726')
+  }
+  return canvas
+}
 function roomSecrets(){
   const tv=$('#television')
   const mini=lawSign()
   mini.append(lawyer('saul'),blueCrystal())
-  tv.replaceChildren(mini)
+  tv.replaceChildren(tvConsole(),mini)
   tv.onclick=tvCommercial
   $('#coffee').onclick=inspectCup
 }
@@ -435,11 +536,11 @@ function blueChannel(){
   const render=desertFilm(screen)
   const still=reducedMotion()
   let t=0,last=0,frame=0,paused=still,previous=-1,closed=false
-  const loudness=track.volume
-  track.volume=loudness*.06
+  channelMusic('breaking-bad',paused)
   function finish(){
     if(closed)return
-    closed=true;cancelAnimationFrame(frame);track.volume=loudness
+    closed=true;cancelAnimationFrame(frame)
+    if(tvTrack?.id==='breaking-bad')channelMusic(null)
     panel.removeEventListener('close',finish)
     document.removeEventListener('visibilitychange',visibility)
   }
@@ -461,13 +562,16 @@ function blueChannel(){
     if(now-last>=1000/30){
       t=Math.min(16.3,t+Math.min(.1,(now-last)/1000))
       last=now;paint()
-      if(t>=16.3)track.volume=loudness
+      if(t>=16.3&&tvTrack){tvPaused=true;music()}
     }
     if(t<16.3)frame=requestAnimationFrame(animate)
   }
   function toggle(){
-    if(t>=16.3){t=0;paused=false;track.volume=loudness*.06}
-    else paused=!paused
+    if(t>=16.3){t=0;paused=false;channelMusic('breaking-bad')}
+    else{
+      paused=!paused
+      if(tvTrack){tvPaused=paused;music()}
+    }
     cancelAnimationFrame(frame);last=0;paint()
     if(!paused)frame=requestAnimationFrame(animate)
   }

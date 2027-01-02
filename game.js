@@ -42,10 +42,26 @@ function tone(f=660,d=.12){
 }
 const track=$('#music')
 let musicOn=playerStore.music!=='off',started=false
+let tvTrack=null,tvPaused=false
+function channelMusic(id,paused=false){
+  if(tvTrack)tvTrack.pause()
+  tvTrack=id?document.getElementById(id):null
+  tvPaused=paused
+  if(tvTrack)tvTrack.currentTime=0
+  music()
+}
+panel.addEventListener('close',()=>{
+  if(!panel.open&&tvTrack)channelMusic(null)
+})
 function music(){
   $('#track').setAttribute('aria-pressed',String(musicOn))
-  if(musicOn&&started&&!document.hidden)track.play().catch(()=>{})
-  else track.pause()
+  const active=tvTrack||track
+  if(tvTrack)track.pause()
+  if(musicOn&&started&&!document.hidden&&!(tvTrack&&tvPaused)){
+    active.play().catch(err=>{
+      if(active===tvTrack&&err.name!=='AbortError')channelMusic(null)
+    })
+  }else active.pause()
 }
 $('#track').onclick=()=>{
   musicOn=!musicOn;started=true
@@ -136,9 +152,18 @@ function launch(i){
   stop=i===1?match():platform(i===2)
 }
 async function sync(level){
-  const done=Math.max(Math.min(3,Number(playerStore.katyaDone)||0),level||0)
+  if(!story.rewards&&location.hash.startsWith('#gift=')){
+    const payload=location.hash.slice(6).replaceAll('-','+').replaceAll('_','/')
+    const prizes=atob(payload).split('.')
+    if(prizes.length!==2||!prizes.every(code=>/^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$/.test(code)))throw Error('Ссылка неполная')
+    story.rewards=[...prizes,'Подарок лично в руки']
+    story.gifts=['WB на 1 000 ₽','WB на 2 000 ₽','Главный подарок']
+  }
+  const saved=Number(playerStore.katyaDone)
+  const previous=Number.isInteger(saved)&&saved>=0&&saved<=3?saved:0
+  const done=level===previous+1&&previous<3?level:previous
   playerStore.katyaDone=done
-  gifts=story.gifts.slice(0,done).map((_,i)=>'Демо-подарок №'+(i+1))
+  gifts=story.rewards?story.rewards.slice(0,done):story.gifts.slice(0,done).map((_,i)=>'Демо-подарок №'+(i+1))
 }
 async function win(){
   if(busy)return
@@ -156,9 +181,11 @@ async function win(){
 function reward(i,fresh){
   popup(story.gifts[i],fresh&&i===2?()=>love(true):map,'gift')
   if(fresh)unbox()
-  line(gifts[i],'code')
-  if(!demo){
-    const copy=button('Скопировать',async()=>{
+  const personal=story.rewards&&i===2
+  if(personal)line(gifts[i])
+  else line(gifts[i],'code')
+  if(!personal&&(!demo||story.rewards)){
+    const copy=button('Скопировать код',async()=>{
       try{await navigator.clipboard.writeText(gifts[i]);copy.textContent='Скопировано!'}
       catch{copy.textContent='Выдели код вручную'}
     })
